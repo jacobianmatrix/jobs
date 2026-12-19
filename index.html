@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>공고 모음</title>
+
+<!-- 아이폰 홈 화면 앱 설정 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="공고 모음">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11171c" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<script>
+/* 공고 목록은 같은 저장소의 links.json 파일에 저장됩니다.
+   보통은 아래 두 값을 비워 두면 주소(아이디.github.io/저장소)에서 자동으로 알아냅니다.
+   직접 도메인을 연결한 경우에만 채우세요. 예: OWNER = "myid", REPO = "jobs" */
+const OWNER = "";
+const REPO = "";
+</script>
+
+<style>
+:root {
+  --bg: #f3f5f6; --surface: #ffffff; --fg: #16212b; --muted: #5d6b77;
+  --line: #dde3e7; --accent: #1b5e8a; --accent-soft: #e3eef6;
+  --danger: #b4372f; --danger-soft: #fbe9e7; --ok: #2f7a4b;
+  --font-body: "IBM Plex Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11171c; --surface: #19222a; --fg: #e6edf2; --muted: #93a3b0;
+    --line: #2a3640; --accent: #6fb3e0; --accent-soft: #1d3446;
+    --danger: #f08a80; --danger-soft: #3a2220; --ok: #7fcf9b;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 28px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.today { font-size: 13px; color: var(--muted); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+h1 { margin: 2px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+.count { color: var(--accent); font-family: var(--font-mono); font-size: 18px; font-weight: 500; margin-left: 6px; }
+
+button {
+  font: inherit; font-size: 14px; cursor: pointer; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  padding: 7px 14px; min-height: 38px;
+}
+button:hover { border-color: var(--accent); }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+button.danger { color: var(--danger); }
+button.danger.solid { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+button.link { border: 0; background: none; color: var(--accent); padding: 4px 0; min-height: 0; text-decoration: underline; }
+button:disabled { opacity: .5; cursor: default; }
+
+.list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.list > li + li { border-top: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 14px; padding: 15px 16px; color: inherit; text-decoration: none; }
+a.row:hover, a.row:active { background: var(--accent-soft); }
+.num { font-family: var(--font-mono); font-size: 13px; color: var(--muted); width: 22px; flex: none; font-variant-numeric: tabular-nums; }
+.text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.name { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+.domain { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arrow { flex: none; color: var(--muted); font-size: 18px; }
+.controls { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.controls button { padding: 5px 10px; min-height: 34px; font-size: 13px; }
+@media (max-width: 480px) {
+  .editing .row { flex-wrap: wrap; }
+  .editing .controls { width: 100%; justify-content: flex-start; padding-left: 36px; }
+}
+
+.panel { background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; }
+.panel h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.panel p { margin: 0; font-size: 13px; color: var(--muted); }
+form.editor { display: grid; gap: 10px; padding: 14px 16px; background: var(--accent-soft); }
+.panel form.editor { padding: 0; background: none; }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; }
+input {
+  font: inherit; font-size: 16px; color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%; min-width: 0;
+}
+.form-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
+.form-actions .spacer { flex: 1; }
+.err { color: var(--danger); font-size: 13px; margin: 0; }
+.confirm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; background: var(--danger-soft); font-size: 14px; }
+.confirm span { flex: 1; min-width: 160px; }
+
+.state { padding: 28px 16px; text-align: center; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px;
+  font-size: 14px; max-width: calc(100% - 32px); box-shadow: 0 4px 16px rgba(0,0,0,.18);
+}
+.busy { pointer-events: none; opacity: .6; }
+@media (max-width: 420px) { h1 { font-size: 22px; } .row { gap: 10px; padding: 14px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="today" id="today"></div>
+      <h1>오늘의 공고 확인<span class="count" id="count"></span></h1>
+    </div>
+    <button type="button" id="editToggle">편집</button>
+  </header>
+
+  <!-- 토큰 입력 -->
+  <section class="panel" id="tokenPanel" hidden>
+    <h2>GitHub 토큰 입력</h2>
+    <p>앱에서 목록을 고치려면 GitHub 토큰이 필요합니다. 처음 한 번만 입력하면 이 기기에 저장됩니다.</p>
+    <form class="editor" id="tokenForm" novalidate>
+      <label for="tokenInput">토큰 (github_pat_ 으로 시작)<input id="tokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="err" id="tokenErr" hidden></p>
+      <div class="form-actions">
+        <button type="button" id="tokenCancel">취소</button>
+        <button type="submit" class="primary" id="tokenSave">확인</button>
+      </div>
+    </form>
+  </section>
+
+  <div id="status" class="state">공고 목록을 불러오는 중입니다…</div>
+  <ul class="list" id="list" hidden></ul>
+
+  <!-- 추가 -->
+  <section class="panel" id="addBox" hidden>
+    <h2>공고 페이지 추가</h2>
+    <form class="editor" id="addForm" novalidate>
+      <label for="addName">이름<input id="addName" placeholder="예: 한국공항공사 채용" autocomplete="off"></label>
+      <label for="addUrl">주소<input id="addUrl" type="url" inputmode="url" placeholder="https://" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="err" id="addErr" hidden></p>
+      <div class="form-actions">
+        <button type="button" class="link" id="tokenRemove">이 기기에서 토큰 지우기</button>
+        <span class="spacer"></span>
+        <button type="submit" class="primary">추가</button>
+      </div>
+    </form>
+  </section>
+
+  <p class="hint" id="hint">이름을 누르면 공고 페이지가 열립니다.</p>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var TOKEN_KEY = "jobs.github.token";
+  var FILE = "links.json";
+
+  // ---- 저장소 위치 알아내기 ----
+  var owner = OWNER, repo = REPO;
+  if (!owner) {
+    var m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+    if (m) owner = m[1];
+  }
+  if (!repo && owner) {
+    var seg = location.pathname.split("/").filter(Boolean)[0];
+    repo = (seg && !/\.html?$/i.test(seg)) ? seg : owner + ".github.io";
+  }
+  var API = owner && repo ? "https://api.github.com/repos/" + owner + "/" + repo + "/contents/" + FILE : null;
+
+  // ---- 상태 ----
+  var links = [], sha = null, editing = false, openEditor = -1, openConfirm = -1, busy = false;
+
+  var d = new Date(), days = ["일", "월", "화", "수", "목", "금", "토"];
+  $("today").textContent = d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + days[d.getDay()] + "요일";
+
+  // ---- 유틸 ----
+  function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
+  function setToken(t) { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  function b64encode(str) {
+    var bytes = new TextEncoder().encode(str), bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64decode(b64) {
+    var bin = atob(b64.replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function normUrl(raw) {
+    var s = (raw || "").trim();
+    if (!s) return null;
+    if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+    try { var u = new URL(s); return (u.protocol === "http:" || u.protocol === "https:") && u.hostname.indexOf(".") > 0 ? u.href : null; }
+    catch (e) { return null; }
+  }
+  function host(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return url; } }
+  function clean(arr) {
+    return (Array.isArray(arr) ? arr : []).filter(function (l) { return l && typeof l.name === "string" && typeof l.url === "string"; })
+      .map(function (l) { return { name: l.name, url: l.url }; });
+  }
+  var toastTimer;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+  function fail(el, msg) { el.textContent = msg; el.hidden = false; }
+
+  function headers(withToken) {
+    var h = { "Accept": "application/vnd.github+json" };
+    var t = getToken();
+    if (withToken && t) h["Authorization"] = "Bearer " + t;
+    return h;
+  }
+
+  // ---- GitHub에서 읽기 ----
+  function fetchFromApi() {
+    return fetch(API + "?t=" + Date.now(), { headers: headers(true), cache: "no-store" }).then(function (r) {
+      if (r.status === 404) return { list: [], sha: null };
+      if (r.status === 401) { var e = new Error("auth"); e.code = 401; throw e; }
+      if (!r.ok) { var e2 = new Error("http " + r.status); e2.code = r.status; throw e2; }
+      return r.json().then(function (j) { return { list: clean(JSON.parse(b64decode(j.content))), sha: j.sha }; });
+    });
+  }
+  function fetchFromPages() {
+    return fetch(FILE + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("pages " + r.status);
+      return r.json();
+    }).then(function (j) { return { list: clean(j), sha: null }; });
+  }
+  function load() {
+    var p = API ? fetchFromApi().catch(function (e) {
+      if (e.code === 401) { setToken(""); toast("토큰이 만료되었거나 잘못되었습니다. 편집할 때 다시 입력하세요."); }
+      return fetchFromPages();
+    }) : fetchFromPages();
+    return p.then(function (res) { links = res.list; if (res.sha) sha = res.sha; render(); })
+      .catch(function () {
+        $("status").textContent = "목록을 불러오지 못했습니다. 인터넷 연결을 확인하고 앱을 다시 여세요.";
+        $("status").hidden = false; $("list").hidden = true;
+      });
+  }
+
+  // ---- GitHub에 저장: 항상 최신본을 받아서 변경을 적용한 뒤 저장 ----
+  function save(change, message) {
+    if (!API) return Promise.reject(new Error("이 주소에서는 저장소를 찾을 수 없습니다. index.html 위쪽의 OWNER, REPO 값을 채우세요."));
+    setBusy(true);
+    function attempt(retry) {
+      return fetchFromApi().then(function (cur) {
+        var next = change(cur.list.slice());
+        var body = { message: message, content: b64encode(JSON.stringify(next, null, 2) + "\n") };
+        if (cur.sha) body.sha = cur.sha;
+        return fetch(API, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, headers(true)), body: JSON.stringify(body) })
+          .then(function (r) {
+            if ((r.status === 409 || r.status === 422) && retry) return attempt(false);
+            if (r.status === 401) throw new Error("토큰이 만료되었거나 잘못되었습니다. ‘이 기기에서 토큰 지우기’를 누른 뒤 새 토큰을 입력하세요.");
+            if (r.status === 403 || r.status === 404) throw new Error("저장 권한이 없습니다. 토큰을 만들 때 jobs 저장소의 Contents 권한을 ‘Read and write’로 했는지 확인하세요.");
+            if (!r.ok) throw new Error("저장하지 못했습니다 (오류 " + r.status + "). 잠시 후 다시 시도하세요.");
+            return r.json().then(function (j) { sha = j.content.sha; links = next; });
+          });
+      });
+    }
+    return attempt(true).then(function () { setBusy(false); render(); }, function (e) { setBusy(false); render(); throw e; });
+  }
+  function setBusy(b) { busy = b; document.querySelector(".wrap").classList.toggle("busy", b); }
+
+  // ---- 화면 그리기 ----
+  function render() {
+    var list = $("list");
+    $("count").textContent = links.length || "";
+    $("editToggle").textContent = editing ? "완료" : "편집";
+    $("addBox").hidden = !editing;
+    $("hint").hidden = editing;
+    list.classList.toggle("editing", editing);
+
+    if (!links.length) {
+      $("status").textContent = editing ? "아직 등록된 공고 페이지가 없습니다. 아래에서 추가하세요." : "아직 등록된 공고 페이지가 없습니다. 편집을 눌러 추가하세요.";
+      $("status").hidden = false; list.hidden = true; return;
+    }
+    $("status").hidden = true; list.hidden = false;
+    list.replaceChildren();
+
+    links.forEach(function (l, i) {
+      var li = document.createElement("li");
+      if (editing && openEditor === i) { li.append(editorForm(l, i)); list.append(li); return; }
+
+      var row = document.createElement(editing ? "div" : "a");
+      row.className = "row";
+      if (!editing) { row.href = l.url; row.target = "_blank"; row.rel = "noopener noreferrer"; }
+      var n = el("span", "num", String(i + 1).padStart(2, "0"));
+      var t = el("span", "text");
+      t.append(el("span", "name", l.name), el("span", "domain", host(l.url)));
+      row.append(n, t);
+
+      if (editing) {
+        var c = el("div", "controls");
+        c.append(
+          btn("↑", "위로", function () { move(i, -1); }, i === 0),
+          btn("↓", "아래로", function () { move(i, 1); }, i === links.length - 1),
+          btn("수정", null, function () { openEditor = i; openConfirm = -1; render(); }),
+          btn("삭제", null, function () { openConfirm = i; openEditor = -1; render(); }, false, "danger")
+        );
+        row.append(c);
+      } else {
+        var ar = el("span", "arrow", "↗"); ar.setAttribute("aria-hidden", "true"); row.append(ar);
+      }
+      li.append(row);
+
+      if (editing && openConfirm === i) {
+        var box = el("div", "confirm");
+        box.append(el("span", null, "‘" + l.name + "’을(를) 목록에서 삭제할까요?"),
+          btn("취소", null, function () { openConfirm = -1; render(); }),
+          btn("삭제", null, function () { remove(l); }, false, "danger solid"));
+        li.append(box);
+      }
+      list.append(li);
+    });
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(label, aria, onClick, disabled, cls) {
+    var b = el("button", cls || null, label); b.type = "button";
+    if (aria) b.setAttribute("aria-label", aria);
+    b.disabled = !!disabled; b.addEventListener("click", onClick); return b;
+  }
+  function sameLink(a, b) { return a.name === b.name && a.url === b.url; }
+  function indexOfLink(list, l) { for (var i = 0; i < list.length; i++) if (sameLink(list[i], l)) return i; return -1; }
+
+  function editorForm(l, i) {
+    var f = el("form", "editor"); f.noValidate = true;
+    var ln = el("label", null, "이름"), ni = document.createElement("input"); ni.id = "editName"; ni.autocomplete = "off"; ln.htmlFor = "editName"; ln.append(ni);
+    var lu = el("label", null, "주소"), ui = document.createElement("input"); ui.id = "editUrl"; ui.type = "url"; ui.inputMode = "url"; ui.autocomplete = "off"; ui.setAttribute("autocapitalize", "off"); lu.htmlFor = "editUrl"; lu.append(ui);
+    ni.value = l.name; ui.value = l.url;
+    var err = el("p", "err"); err.hidden = true;
+    var acts = el("div", "form-actions");
+    var save_ = el("button", "primary", "저장"); save_.type = "submit";
+    acts.append(btn("취소", null, function () { openEditor = -1; render(); }), save_);
+    f.append(ln, lu, err, acts);
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = ni.value.trim(), url = normUrl(ui.value);
+      if (!name) return fail(err, "이름을 입력하세요.");
+      if (!url) return fail(err, "주소가 올바르지 않습니다. 예: https://example.com/recruit");
+      var orig = { name: l.name, url: l.url };
+      save(function (list) {
+        var k = indexOfLink(list, orig); if (k < 0) k = i;
+        list[k] = { name: name, url: url }; return list;
+      }, "공고 수정: " + name).then(function () { openEditor = -1; render(); toast("저장했습니다."); }, function (x) { openEditor = i; render(); toast(x.message); });
+    });
+    setTimeout(function () { ni.focus(); }, 0);
+    return f;
+  }
+
+  function move(i, dir) {
+    var a = links[i];
+    save(function (list) {
+      var k = indexOfLink(list, a); if (k < 0) return list;
+      var j = k + dir; if (j < 0 || j >= list.length) return list;
+      var tmp = list[k]; list[k] = list[j]; list[j] = tmp; return list;
+    }, "공고 순서 변경").catch(function (x) { toast(x.message); });
+  }
+  function remove(l) {
+    save(function (list) {
+      var k = indexOfLink(list, l); if (k >= 0) list.splice(k, 1); return list;
+    }, "공고 삭제: " + l.name).then(function () { openConfirm = -1; render(); toast("삭제했습니다."); }, function (x) { openConfirm = -1; render(); toast(x.message); });
+  }
+
+  $("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = $("addErr"); err.hidden = true;
+    var name = $("addName").value.trim(), url = normUrl($("addUrl").value);
+    if (!name) return fail(err, "이름을 입력하세요.");
+    if (!url) return fail(err, "주소가 올바르지 않습니다. 예: https://example.com/recruit");
+    save(function (list) { list.push({ name: name, url: url }); return list; }, "공고 추가: " + name)
+      .then(function () { $("addName").value = ""; $("addUrl").value = ""; toast("추가했습니다."); }, function (x) { fail(err, x.message); });
+  });
+
+  // ---- 편집 모드 / 토큰 ----
+  $("editToggle").addEventListener("click", function () {
+    if (editing) { editing = false; openEditor = openConfirm = -1; render(); return; }
+    if (!getToken()) { $("tokenPanel").hidden = false; $("tokenInput").focus(); return; }
+    editing = true; render(); load();
+  });
+  $("tokenCancel").addEventListener("click", function () { $("tokenPanel").hidden = true; $("tokenErr").hidden = true; });
+  $("tokenForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var t = $("tokenInput").value.trim(), err = $("tokenErr"); err.hidden = true;
+    if (!t) return fail(err, "토큰을 붙여넣으세요.");
+    if (!API) return fail(err, "이 주소에서는 저장소를 찾을 수 없습니다. GitHub Pages 주소(아이디.github.io/jobs)로 열어 주세요.");
+    $("tokenSave").disabled = true;
+    fetch("https://api.github.com/repos/" + owner + "/" + repo, { headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + t }, cache: "no-store" })
+      .then(function (r) {
+        if (r.status === 401) throw new Error("토큰이 올바르지 않습니다. 복사할 때 앞뒤가 잘리지 않았는지 확인하세요.");
+        if (r.status === 404) throw new Error("이 토큰으로는 " + repo + " 저장소에 접근할 수 없습니다. 토큰의 Repository access에 " + repo + "를 선택했는지 확인하세요.");
+        if (!r.ok) throw new Error("확인하지 못했습니다 (오류 " + r.status + "). 잠시 후 다시 시도하세요.");
+        return r.json();
+      })
+      .then(function (j) {
+        if (j.permissions && j.permissions.push === false) throw new Error("이 토큰에는 쓰기 권한이 없습니다. Contents 권한을 ‘Read and write’로 다시 만드세요.");
+        setToken(t); $("tokenInput").value = ""; $("tokenPanel").hidden = true;
+        editing = true; toast("토큰을 저장했습니다. 이제 목록을 고칠 수 있습니다."); return load();
+      })
+      .catch(function (x) { fail(err, x.message); })
+      .then(function () { $("tokenSave").disabled = false; });
+  });
+  $("tokenRemove").addEventListener("click", function () {
+    setToken(""); editing = false; openEditor = openConfirm = -1; render(); toast("이 기기에서 토큰을 지웠습니다.");
+  });
+
+  // 앱으로 다시 돌아오면 최신 목록으로 새로고침
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !busy && openEditor < 0) load(); });
+
+  load();
+})();
+</script>
+</body>
+</html>
